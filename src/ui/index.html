@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>范畴学+VSM应用原型</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>范畴学+VSM应用原型</h1>
+        
+        <div class="section">
+            <h2>文档管理</h2>
+            <div class="form-group">
+                <label for="docId">文档ID:</label>
+                <input type="text" id="docId" placeholder="输入文档ID">
+            </div>
+            <div class="form-group">
+                <label for="docContent">文档内容:</label>
+                <textarea id="docContent" placeholder="输入文档内容"></textarea>
+            </div>
+            <button id="addDocBtn">添加文档</button>
+        </div>
+        
+        <div class="section">
+            <h2>相似度查询</h2>
+            <div class="form-group">
+                <label for="queryText">查询文本:</label>
+                <textarea id="queryText" placeholder="输入查询文本"></textarea>
+            </div>
+            <button id="searchBtn">查找相似文档</button>
+        </div>
+        
+        <div class="section">
+            <h2>结果</h2>
+            <div id="results"></div>
+        </div>
+        
+        <div class="section">
+            <h2>范畴学结构</h2>
+            <button id="showCategoryBtn">显示范畴学结构</button>
+            <div id="categoryStructure"></div>
+        </div>
+        
+        <div class="section">
+            <h2>价值流结构</h2>
+            <button id="showValueStreamBtn">显示价值流结构</button>
+            <div id="valueStreamStructure"></div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
