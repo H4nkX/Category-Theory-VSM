@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>价值流浪费检测引擎 · 制造厂原型</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --text: #1f2933;
+    --muted: #6b7280;
+    --brand: #c8102e;      /* 红 = 浪费/警示，符合中国制造业习惯 */
+    --ok: #0a8f5b;         /* 绿 = 增值/改善 */
+    --line: #e5e7eb;
+    --blue: #2563eb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 20px 60px; }
+  header { margin-bottom: 24px; }
+  header h1 { font-size: 24px; margin: 0 0 6px; }
+  header p { color: var(--muted); margin: 0; font-size: 14px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px; margin-bottom: 20px;
+  }
+  .card h2 { font-size: 17px; margin: 0 0 16px; display: flex; align-items: center; gap: 8px; }
+  .card h2 .badge { font-size: 12px; font-weight: normal; padding: 2px 8px; border-radius: 20px; background: #eef2ff; color: var(--blue); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  input[type=text], input[type=number], select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    font-size: 14px; background: #fff;
+  }
+  input[type=number] { width: 90px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .step-form { margin-bottom: 16px; padding: 14px; border: 1px dashed var(--line); border-radius: 10px; background: #fafbfc; }
+  .btn {
+    padding: 9px 18px; border: none; border-radius: 8px; font-size: 14px; cursor: pointer;
+    font-weight: 600; transition: opacity .15s;
+  }
+  .btn:active { opacity: .7; }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-ghost { background: #fff; color: var(--text); border: 1px solid var(--line); }
+  .btn-sm { padding: 5px 12px; font-size: 13px; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .metric { background: #fafbfc; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .metric .label { font-size: 12px; color: var(--muted); }
+  .metric .value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+  .metric .value.red { color: var(--brand); }
+  .metric .value.green { color: var(--ok); }
+  .waste-item { border-left: 3px solid var(--brand); padding: 10px 14px; background: #fff5f5; border-radius: 8px; margin-bottom: 10px; }
+  .waste-item h4 { margin: 0 0 4px; font-size: 14px; color: var(--brand); }
+  .waste-item p { margin: 0; font-size: 13px; color: var(--muted); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .tag-va { background: #e6f7ef; color: var(--ok); }
+  .tag-nva { background: #fff0f0; color: var(--brand); }
+  .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 20px; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .hint { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>价值流浪费检测引擎</h1>
+    <p>输入产线工序 → 自动定位浪费 → 量化改善收益（面向制造厂，无需懂范畴学）</p>
+  </header>
+
+  <!-- 输入 -->
+  <div class="card">
+    <h2>1. 录入工序 <span class="badge">现状</span></h2>
+    <div class="step-form">
+      <div class="row">
+        <span class="hint">步骤名</span>
+        <input type="text" id="stepName" placeholder="如：车削" style="flex:1;min-width:120px;">
+        <span class="hint">从</span>
+        <input type="text" id="stepFrom" placeholder="原料" style="flex:1;min-width:90px;">
+        <span class="hint">到</span>
+        <input type="text" id="stepTo" placeholder="车削件" style="flex:1;min-width:90px;">
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <span class="hint">耗时(分)</span>
+        <input type="number" id="stepTime" value="5" min="0">
+        <span class="hint">成本(元)</span>
+        <input type="number" id="stepCost" value="0" min="0">
+        <span class="hint">类型</span>
+        <select id="stepType" style="width:auto;">
+          <option value="加工">加工</option>
+          <option value="搬运">搬运</option>
+          <option value="等待">等待</option>
+          <option value="检验">检验</option>
+          <option value="存储">存储</option>
+        </select>
+        <span class="hint">增值?</span>
+        <select id="stepVA" style="width:auto;">
+          <option value="true">增值</option>
+          <option value="false" selected>非增值</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="addStep()">+ 添加步骤</button>
+      </div>
+    </div>
+
+    <table id="stepTable">
+      <thead><tr><th>步骤</th><th>从 → 到</th><th>耗时</th><th>成本</th><th>类型</th><th>增值</th><th></th></tr></thead>
+      <tbody id="stepBody"></tbody>
+    </table>
+    <div class="note">提示：等待/搬运往返可把"到"设成与"从"相同（自环），系统会识别为停滞浪费。</div>
+
+    <div style="margin-top:16px; display:flex; gap:10px;">
+      <button class="btn btn-primary" onclick="analyze()">分析浪费</button>
+      <button class="btn btn-ghost" onclick="loadExample()">载入示例数据</button>
+      <button class="btn btn-ghost" onclick="clearSteps()">清空</button>
+    </div>
+  </div>
+
+  <!-- 结果 -->
+  <div class="card" id="resultCard" style="display:none;">
+    <h2>2. 分析结果</h2>
+    <div id="metricsBox" class="metrics"></div>
+    <div id="wasteBox"></div>
+  </div>
+
+  <!-- 改善对比 -->
+  <div class="card" id="improveCard" style="display:none;">
+    <h2>3. 改善模拟 <span class="badge">自然变换</span></h2>
+    <p class="hint">勾选要消除的浪费步骤，系统自动计算改善后的收益（这是精益 kaizen 的量化版）。</p>
+    <div id="improveList"></div>
+    <div style="margin-top:14px;">
+      <button class="btn btn-primary" onclick="applyImprovement()">应用改善，看效果</button>
+    </div>
+    <div id="improveResult" style="margin-top:16px;"></div>
+  </div>
+</div>
+
+<script src="engine.js"></script>
+<script>
+// 当前录入的步骤（内存态）
+let currentSteps = [];
+// 当前分析用的价值流范畴
+let currentVS = null;
+let currentResult = null;
+
+function buildCategoryFromSteps(steps) {
+  const vs = new ValueStreamCategory('用户价值流');
+  for (const s of steps) {
+    vs.step(s.name, s.from, s.to, {
+      time: Number(s.time) || 0,
+      cost: Number(s.cost) || 0,
+      valueAdded: s.valueAdded === 'true' || s.valueAdded === true,
+      type: s.type,
+    });
+  }
+  return vs;
+}
+
+function addStep() {
+  const name = document.getElementById('stepName').value.trim();
+  const from = document.getElementById('stepFrom').value.trim();
+  const to = document.getElementById('stepTo').value.trim();
+  const time = document.getElementById('stepTime').value;
+  const cost = document.getElementById('stepCost').value;
+  const type = document.getElementById('stepType').value;
+  const va = document.getElementById('stepVA').value;
+
+  if (!name || !from || !to) { alert('请填写步骤名、起点和终点'); return; }
+
+  currentSteps.push({ name, from, to, time, cost, type, valueAdded: va });
+  renderTable();
+  // 清空输入
+  document.getElementById('stepName').value = '';
+  document.getElementById('stepFrom').value = '';
+  document.getElementById('stepTo').value = '';
+}
+
+function renderTable() {
+  const body = document.getElementById('stepBody');
+  body.innerHTML = '';
+  currentSteps.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    const vaTag = s.valueAdded === 'true' || s.valueAdded === true
+      ? '<span class="tag tag-va">增值</span>' : '<span class="tag tag-nva">非增值</span>';
+    tr.innerHTML = `
+      <td>${s.name}</td>
+      <td>${s.from} → ${s.to}</td>
+      <td>${s.time} 分</td>
+      <td>¥${s.cost}</td>
+      <td>${s.type}</td>
+      <td>${vaTag}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="removeStep(${i})">删</button></td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function removeStep(i) {
+  currentSteps.splice(i, 1);
+  renderTable();
+}
+
+function clearSteps() {
+  currentSteps = [];
+  renderTable();
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('improveCard').style.display = 'none';
+}
+
+function analyze() {
+  if (currentSteps.length === 0) { alert('请先添加至少一个步骤'); return; }
+  currentVS = buildCategoryFromSteps(currentSteps);
+  currentResult = {
+    metrics: currentVS.metrics(),
+    waste: currentVS.detectWaste(),
+  };
+  renderResult();
+}
+
+function renderResult() {
+  const { metrics, waste } = currentResult;
+  const box = document.getElementById('metricsBox');
+  box.innerHTML = `
+    <div class="metric"><div class="label">步骤数</div><div class="value">${metrics.stepCount}</div></div>
+    <div class="metric"><div class="label">总耗时</div><div class="value">${metrics.totalTime} 分</div></div>
+    <div class="metric"><div class="label">总成本</div><div class="value">¥${metrics.totalCost}</div></div>
+    <div class="metric"><div class="label">增值时间</div><div class="value green">${metrics.vaTime} 分</div></div>
+    <div class="metric"><div class="label">非增值时间</div><div class="value red">${metrics.nvaTime} 分</div></div>
+    <div class="metric"><div class="label">增值比</div><div class="value ${metrics.vaRatio < 0.5 ? 'red' : 'green'}">${(metrics.vaRatio * 100).toFixed(1)}%</div></div>
+  `;
+
+  const wasteBox = document.getElementById('wasteBox');
+  wasteBox.innerHTML = '';
+  const nvaSteps = waste.nvaSteps;
+  const selfLoops = waste.selfLoops;
+
+  if (nvaSteps.length === 0 && selfLoops.length === 0) {
+    wasteBox.innerHTML = '<div class="empty">✅ 未发现明显浪费，价值流较健康</div>';
+  } else {
+    // 自环浪费
+    selfLoops.forEach((l) => {
+      const div = document.createElement('div');
+      div.className = 'waste-item';
+      div.innerHTML = `<h4>⏱ 停滞浪费：${l.name}</h4><p>物料在「${l.node}」原地停滞 ${l.time} 分钟，成本 ¥${l.cost}。这是典型的等待浪费（muda）。</p>`;
+      wasteBox.appendChild(div);
+    });
+    // 非增值步骤（非自环）
+    nvaSteps.filter(s => s.source.name !== s.target.name).forEach((s) => {
+      const div = document.createElement('div');
+      div.className = 'waste-item';
+      div.innerHTML = `<h4>🚚 非增值步骤：${s.name}</h4><p>${s.source.name} → ${s.target.name}，耗时 ${s.data.time} 分，成本 ¥${s.data.cost}，类型「${s.data.type}」，不直接创造客户价值。</p>`;
+      wasteBox.appendChild(div);
+    });
+    if (waste.wastes.length > 0) {
+      waste.wastes.forEach((w) => {
+        const div = document.createElement('div');
+        div.className = 'waste-item';
+        div.innerHTML = `<h4>🔀 路径冗余：${w.from} → ${w.to}</h4><p>存在 ${w.pathCount} 条路径，最差路径比最优多耗时 ${w.extraTime} 分钟、多花 ¥${w.extraCost}。</p>`;
+        wasteBox.appendChild(div);
+      });
+    }
+  }
+
+  document.getElementById('resultCard').style.display = 'block';
+  renderImproveList();
+}
+
+function renderImproveList() {
+  const { waste } = currentResult;
+  const list = document.getElementById('improveList');
+  list.innerHTML = '';
+  const candidates = [
+    ...waste.nvaSteps.filter(s => s.source.name !== s.target.name),
+    ...waste.selfLoops.map(l => ({ name: l.name, data: l, source: {name: l.node}, target: {name: l.node}, isLoop: true })),
+  ];
+  if (candidates.length === 0) {
+    list.innerHTML = '<div class="empty">没有可消除的浪费步骤</div>';
+    document.getElementById('improveCard').style.display = 'block';
+    return;
+  }
+  candidates.forEach((s, i) => {
+    const label = document.createElement('label');
+    label.style.cssText = 'display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;';
+    label.innerHTML = `
+      <input type="checkbox" class="remove-check" data-name="${s.name}" checked>
+      <span>消除「${s.name}」</span>
+      <span class="hint">省 ${s.data.time ?? s.data.data.time} 分 / ¥${s.data.cost ?? s.data.data.cost}</span>
+    `;
+    list.appendChild(label);
+  });
+  document.getElementById('improveCard').style.display = 'block';
+}
+
+function applyImprovement() {
+  const checks = document.querySelectorAll('.remove-check:checked');
+  const removeNames = new Set();
+  checks.forEach(c => removeNames.add(c.dataset.name));
+
+  const afterSteps = currentSteps.filter(s => !removeNames.has(s.name));
+  const afterVS = buildCategoryFromSteps(afterSteps);
+  const diff = compareValueStreams(currentVS, afterVS);
+
+  const box = document.getElementById('improveResult');
+  box.innerHTML = `
+    <div class="metrics">
+      <div class="metric"><div class="label">改善前耗时</div><div class="value red">${diff.before.totalTime} 分</div></div>
+      <div class="metric"><div class="label">改善后耗时</div><div class="value green">${diff.after.totalTime} 分</div></div>
+      <div class="metric"><div class="label">节省时间</div><div class="value green">${diff.timeSaved} 分</div></div>
+      <div class="metric"><div class="label">节省成本</div><div class="value green">¥${diff.costSaved}</div></div>
+      <div class="metric"><div class="label">增值比</div><div class="value green">${(diff.before.vaRatio * 100).toFixed(1)}% → ${(diff.after.vaRatio * 100).toFixed(1)}%</div></div>
+    </div>
+    ${diff.removedSteps.length ? '<p class="hint">已消除：' + diff.removedSteps.map(s => s.name).join('、') + '</p>' : ''}
+  `;
+}
+
+function loadExample() {
+  currentSteps = [
+    { name: '车削', from: '原料', to: '车削件', time: 5, cost: 20, type: '加工', valueAdded: 'true' },
+    { name: '搬运到临时仓', from: '车削件', to: '临时仓', time: 15, cost: 5, type: '搬运', valueAdded: 'false' },
+    { name: '等待', from: '临时仓', to: '临时仓', time: 60, cost: 0, type: '等待', valueAdded: 'false' },
+    { name: '运回工位', from: '临时仓', to: '车削件', time: 10, cost: 4, type: '搬运', valueAdded: 'false' },
+    { name: '铣削', from: '车削件', to: '铣削件', time: 8, cost: 30, type: '加工', valueAdded: 'true' },
+    { name: '检验', from: '铣削件', to: '成品', time: 3, cost: 10, type: '检验', valueAdded: 'true' },
+    { name: '出货', from: '成品', to: '客户', time: 2, cost: 8, type: '出货', valueAdded: 'true' },
+  ];
+  renderTable();
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('improveCard').style.display = 'none';
+}
+</script>
+</body>
+</html>

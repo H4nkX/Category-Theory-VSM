@@ -1,158 +1,123 @@
-# 范畴学+VSM应用原型
+# 价值流浪费检测引擎（Value Stream Waste Detector）
 
-## 项目简介
+> 用范畴学的「可组合性 + 等价性验证」，给制造厂的价值流做**浪费定位**与**改善收益量化**。
+> 核心公式：**浪费 = 交换图不交换**。从原料到成品若存在多条不等价路径，那条绕远/多出来的路，就是浪费。
 
-本项目是一个将范畴学理论与向量空间模型(VSM)相结合的应用原型，旨在探索范畴学在信息检索和文本分析中的应用。
+---
 
-## 项目结构
+## 一、这是什么（给制造厂看的，不是给数学家看的）
 
-```
-vsm/
-├── src/
-│   ├── category/          # 范畴学核心实现
-│   │   └── index.js
-│   ├── vsm/               # 向量空间模型实现
-│   │   └── index.js
-│   ├── integration/       # 范畴学与VSM的集成模块
-│   │   └── index.js
-│   └── ui/                # 用户界面
-│       ├── index.html
-│       ├── styles.css
-│       └── script.js
-├── index.js              # 主入口文件
-├── server.js             # HTTP服务器
-├── test.js               # 测试文件
-├── package.json          # 项目配置
-└── README.md             # 项目文档
-```
+传统价值流图（VSM）工具只能**画图**——把工序画出来，标上时间，然后靠人眼去猜"哪里浪费"。
 
-## 核心功能
+这个工具做的是**算浪费**：你把产线的工序（每道工序的耗时、成本、是增值还是非增值）录进去，它自动告诉你：
 
-1. **范畴学模块**：实现了范畴、对象、态射等核心概念，支持态射的组合。
-2. **VSM模块**：实现了向量空间模型的核心功能，包括向量的添加、相似度计算、点积和模长计算等。
-3. **集成模块**：将范畴学与VSM相结合，实现了文本到向量的转换、向量到相似度的计算、文档相似度查询等功能。
-4. **价值流范畴学建模**：实现了价值流的4大层、21个环的范畴学表示，支持价值流循环的建模。
-5. **用户界面**：提供了直观的Web界面，支持文档管理、相似度查询、范畴学结构展示和价值流结构展示。
+1. **浪费在哪**：哪几步是非增值的（搬运、等待、存储），哪里存在"绕一圈回到原点"的停滞。
+2. **浪费多大**：这几步一共吃掉多少时间、多少成本，把增值比（增值时间/总时间）压到了多少。
+3. **改善值多少钱**：勾掉想消除的浪费步骤，它立刻算出改善后省了多少分钟、多少元、增值比提升多少。
 
-## 技术栈
+**制造厂不关心"函子""态射""自然变换"，他们只关心这三件事。** 范畴学是藏在底下的引擎，不是卖点。
 
-- **后端**：Node.js
-- **前端**：HTML、CSS、JavaScript
-- **HTTP服务器**：Node.js内置http模块
+---
 
-## 快速开始
+## 二、为什么用范畴学（给技术决策者看的）
 
-### 安装依赖
+这不是为了炫技。范畴学给了三件现有 VSM 软件做不到的能力：
+
+| 能力 | 范畴学概念 | 制造厂能拿来干什么 |
+|---|---|---|
+| 流程可组合 | 态射复合（morphism composition） | 任意一段工序链，能精确算出它的总时间/总成本 |
+| 等价性验证 | 交换图（commutative diagram） | 两条工艺路线结果是否等价 → 不等价就是浪费 |
+| 改善前后对比 | 自然变换（natural transformation） | 改工艺前后，逐步骤量化"省了多少"，而不是拍脑袋 |
+
+这正是精益里 Mark DeLuzio 反复强调的：**精益不是贴标语、不是照抄工具，是把流程的等价性和浪费变成可验证、可量化的事实。**（Lean 911, E90）
+
+---
+
+## 三、快速开始
+
+无需安装任何依赖，纯 Node.js + 浏览器。
+
+### 命令行演示（看引擎怎么算）
 
 ```bash
-# 项目使用Node.js内置模块，无需额外安装依赖
+node demo.js
 ```
 
-### 运行应用
+会输出一个真实场景：某零件有两条工艺路线，一条增值（车削→铣削→检验→出货），一条绕远（多了搬运+等待+运回）。引擎自动算出：
 
-1. **启动主应用**：
-   ```bash
-   node index.js
-   ```
+- 现状增值比仅 17.5%，非增值时间 85 分钟
+- 定位出 3 处浪费（搬运到临时仓、等待、运回工位）
+- 改善后增值比 100%，省 86 分钟、¥11
 
-2. **启动HTTP服务器**：
-   ```bash
-   node server.js
-   ```
-   然后在浏览器中访问 `http://localhost:3000/`
+### 网页原型（给客户演示用）
 
-3. **运行测试**：
-   ```bash
-   node test.js
-   ```
-
-## 使用指南
-
-### 1. 文档管理
-
-在Web界面的"文档管理"部分，输入文档ID和内容，点击"添加文档"按钮即可将文档添加到系统中。
-
-### 2. 相似度查询
-
-在"相似度查询"部分，输入查询文本，点击"查找相似文档"按钮，系统会返回与查询文本最相似的文档列表。
-
-### 3. 范畴学结构
-
-点击"显示范畴学结构"按钮，系统会展示当前范畴中的对象和态射。
-
-## 核心概念
-
-### 范畴学
-
-- **范畴**：由对象和态射组成的数学结构。
-- **对象**：范畴中的基本元素。
-- **态射**：对象之间的映射关系。
-
-### 向量空间模型(VSM)
-
-- **向量**：文本的数学表示。
-- **相似度**：通过余弦相似度计算文本之间的相似程度。
-- **点积**：两个向量的点积。
-- **模长**：向量的长度。
-
-### 集成
-
-- **文本到向量的转换**：将文本转换为向量表示。
-- **向量到相似度的计算**：计算两个向量之间的相似度。
-- **文档相似度查询**：查找与查询文本最相似的文档。
-
-## 示例代码
-
-### 创建范畴
-
-```javascript
-const CategoryTheory = require('./src/category/index');
-const category = new CategoryTheory.Category('Example Category');
+```bash
+# 任意静态服务器即可，例如：
+npx serve .
+# 或用 Node 内建：
+node -e "require('http').createServer((q,s)=>{const fs=require('fs');const p=require('path');let f=q.url==='/'?'/index.html':q.url.split('?')[0];fs.readFile(p.join(__dirname,f),(e,d)=>{if(e){s.writeHead(404);s.end('404');return;}s.writeHead(200,{'Content-Type':f.endsWith('.html')?'text/html':'text/javascript'});s.end(d);});}).listen(3000)"
 ```
 
-### 创建VSM
+然后打开 `http://localhost:3000/`，点「载入示例数据」→「分析浪费」→「应用改善」。
 
-```javascript
-const VSM = require('./src/vsm/index');
-const vsm = new VSM.VectorSpaceModel();
+---
+
+## 四、代码结构
+
+```
+vsm-refactor/
+├── src/engine.js       # 核心引擎：范畴、态射、路径组合、浪费检测、改善对比
+├── engine.js           # 浏览器版引擎（engine.js 去掉 module.exports 后的副本）
+├── demo.js             # 命令行演示脚本
+├── index.html          # 面向制造厂的 Web 原型（单页，零依赖）
+└── README.md           # 本文档
 ```
 
-### 创建集成模块
+### 引擎 API
 
-```javascript
-const Integration = require('./src/integration/index');
-const integration = new Integration.CategoryVSMIntegration(category, vsm);
+```js
+const { ValueStreamCategory, compareValueStreams } = require('./src/engine');
+
+// 建模：step(名称, 起点, 终点, {time, cost, valueAdded, type})
+const vs = new ValueStreamCategory('现状');
+vs.step('车削', '原料', '车削件', { time: 5, cost: 20, valueAdded: true, type: '加工' });
+vs.step('等待', '车削件', '车削件', { time: 60, cost: 0, valueAdded: false, type: '等待' }); // 自环=停滞浪费
+
+vs.metrics();          // 总时间/总成本/增值比
+vs.detectWaste();      // { wastes, nvaSteps, selfLoops }  定位浪费
+compareValueStreams(before, after);  // 改善前后对比（自然变换）
 ```
 
-### 添加文档
+---
 
-```javascript
-integration.addDocument('1', 'This is a test document');
-integration.addDocument('2', 'This is another test document');
-```
+## 五、与原项目的区别（为什么重构）
 
-### 计算相似度
+| 维度 | 原项目 | 本次重构 |
+|---|---|---|
+| VSM 定位 | Vector Space Model + Value Stream Mapping 混在一起，定位漂移 | 砍掉向量空间模型，专注价值流 |
+| 态射语义 | `func` 返回字符串 `"加工 ∘ 搬运"`，无计算 | 携带真实数据（时间/成本/增值标记），可计算 |
+| 交换性检查 | `checkCommutativeDiagram` 硬编码 `return true` | 真正实现：多路径等价性 → 浪费检测 |
+| 21 个"环" | 恒等映射空壳 | 移除形式主义，聚焦可计算的浪费/改善 |
+| 用户界面 | 文档管理/相似度查询（与价值流无关） | 工序录入 → 浪费定位 → 改善收益，直击制造厂痛点 |
+| 商业化 | 无价值主张 | 明确定位：制造厂价值流浪费检测 |
 
-```javascript
-const similarity = integration.calculateSimilarity('1', '2');
-console.log('相似度:', similarity);
-```
+---
 
-### 查找相似文档
+## 六、商业化路线图（下一步）
 
-```javascript
-const similarDocs = integration.findSimilarDocuments('test document');
-console.log('相似文档:', similarDocs);
-```
+**当前状态：MVP 原型，验证了核心算法可落地。**
 
-## 扩展建议
+1. **找真实客户验证**（最重要）：拿这个原型去 2-3 家中小制造厂，看他们现有的价值流改善流程卡在哪。**不要先写更多代码**（Lean 911 E90：先诊断，后开药）。
+2. **数据持久化**：接入数据库，让产线数据能保存、能对比历史改善记录。
+3. **多价值流 + 节拍时间**：支持混流、节拍时间（takt time）计算，对齐精益核心。
+4. **可视化增强**：把"路径冗余"画成图，而不是文字列表。
+5. **定价模式**：按"省下来的钱"分成，或按产线数量订阅——用改善收益说话，而非卖软件。
 
-1. **添加更多范畴学概念**：如函子、自然变换等。
-2. **优化VSM**：使用TF-IDF、Word2Vec等更高级的向量表示方法。
-3. **添加更多相似度计算方法**：如欧几里得距离、曼哈顿距离等。
-4. **增强用户界面**：添加更多交互功能，如可视化范畴学结构、相似度热力图等。
-5. **添加数据持久化**：使用数据库存储文档和向量。
+---
 
-## 结论
+## 七、待办 / 已知局限
 
-本项目展示了范畴学与向量空间模型的结合应用，为信息检索和文本分析提供了新的思路。通过范畴学的抽象能力和VSM的计算能力，可以构建更加灵活和强大的文本分析系统。
+- [ ] 浪费检测目前用「增值比」作为等价性判据的代理，未来可引入更严格的数学等价（如成本/时间的完整等价类）。
+- [ ] 多路径检测有深度上限（12），极复杂流程可能漏检超长冗余路径。
+- [ ] UI 为纯静态原型，无后端、无持久化、无多用户。
+- [ ] 中文分词未做——但当前场景是结构化工序录入（非自由文本），暂不需要。
